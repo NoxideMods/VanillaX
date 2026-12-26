@@ -1,0 +1,52 @@
+        int page; Rect win = new Rect(30, 30, 340, 390); GUIStyle text; bool drag; Vector2 grab;
+        static readonly string[] Pages = { "HOME", "MOVEMENT", "TELEPORT", "WORLD", "TARGET" };
+        static readonly Color Gold = new Color(1f, 0.78f, 0.25f, 1f), Back = new Color(0.07f, 0.06f, 0.12f, 0.97f), Card = new Color(0.16f, 0.13f, 0.26f, 1f), Lit = new Color(0.28f, 0.22f, 0.44f, 1f);
+        static void Fill(Rect r, Color c, float round) { GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, c, 0f, round); }
+        void Text(Rect r, string s, Color c) { text.normal.textColor = c; GUI.Label(r, s, text); }
+        bool Row(ref float y, string label, bool on = false)
+        {
+            var r = new Rect(win.x + 14, y, win.width - 28, 40); y += 48;
+            Fill(r, on ? Gold : r.Contains(Event.current.mousePosition) ? Lit : Card, 10f);
+            Text(r, label, on ? Back : Color.white);
+            return GUI.Button(r, "", GUIStyle.none);
+        }
+        public override void OnGUI()
+        {
+            if (!open) return;
+            if (text == null) text = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            var e = Event.current;
+            if (e.type == EventType.MouseDown && new Rect(win.x, win.y, win.width, 56).Contains(e.mousePosition)) { drag = true; grab = e.mousePosition - new Vector2(win.x, win.y); }
+            if (e.type == EventType.MouseUp) drag = false;
+            if (drag && e.type == EventType.MouseDrag) { win.x = e.mousePosition.x - grab.x; win.y = e.mousePosition.y - grab.y; }
+            Fill(new Rect(win.x - 2, win.y - 2, win.width + 4, win.height + 4), Gold, 18f);
+            Fill(win, Back, 16f);
+            Text(new Rect(win.x, win.y + 10, win.width, 32), "GOLD PEN  /  " + Pages[page], Gold);
+            Fill(new Rect(win.x + 18, win.y + 48, win.width - 36, 2), Gold, 1f);
+            float y = win.y + 64;
+            if (page == 0) { for (int i = 1; i < Pages.Length; i++) if (Row(ref y, Pages[i])) page = i; }
+            else if (page == 1)
+            {
+                if (Row(ref y, "Speed hack: " + (speedOn ? "ON" : "OFF"), speedOn)) speedOn = !speedOn;
+                if (Row(ref y, "Player speed x" + speed)) speed = speed >= 5f ? 1.5f : Mathf.Floor(speed) + 1f;
+                if (Row(ref y, "Fly / noclip [F]: " + (fly ? "ON" : "OFF"), fly)) SetFly(!fly);
+                if (Row(ref y, "Fly speed " + flySpeed)) flySpeed = flySpeed >= 32f ? 4f : flySpeed * 2f;
+            }
+            else if (page == 2)
+            {
+                if (Row(ref y, "Save position [F5]", saved.HasValue) && player != null) saved = player.transform.position;
+                if (Row(ref y, "Load position [F6]") && player != null && saved.HasValue) Teleport(saved.Value);
+            }
+            else if (page == 3)
+            {
+                if (Row(ref y, "Game speed x" + gameSpeed)) { gameSpeed = gameSpeed >= 4f ? 0.5f : gameSpeed * 2f; Time.timeScale = gameSpeed; }
+                if (Row(ref y, "Reset all cheats")) { SetFly(false); speedOn = false; Time.timeScale = gameSpeed = 1f; }
+            }
+            else
+            {
+                if (Row(ref y, "Find player")) Scan();
+                if (Row(ref y, "Target: " + (player != null ? player.name : "none")) && targets.Count > 0) Select(index + 1);
+            }
+            if (page != 0 && Row(ref y, "Back")) page = 0;
+        }
+    }
+}

@@ -1,0 +1,1 @@
+namespace VanillaX { public partial class Mod { void AddInfinite(string label) => items.Add(Toggle("Infinite " + label, () => infinite.Contains(label), () => { if (!infinite.Remove(label)) infinite.Add(label); })); } }
